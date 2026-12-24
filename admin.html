@@ -673,6 +673,10 @@ async function paneSettings(){
   $("pane").innerHTML=`<div id="sm"></div>
   <label for="s_wa">Numéro WhatsApp de la boutique (avec l’indicatif, sans +)</label><input id="s_wa" inputmode="numeric" value="${e(o.wa)}" placeholder="243824871399">
   <label for="s_bn">Bannière d’annonce en haut du site (vide = aucune)</label><input id="s_bn" value="${e(o.banner)}" placeholder="Ex : Promo du week-end −20%">
+  <h2>Promo avec compte à rebours</h2>
+  <label for="s_pend">Fin de la promo, heure de Kinshasa (vide = pas de compteur)</label><input id="s_pend" type="datetime-local" value="${e(String(o.promo_end||"").replace(" ","T").slice(0,16))}">
+  <div class="mut">À cette date, tous les articles avec un prix barré reviennent à ce prix.</div>
+  <label for="s_ptxt">Texte au-dessus du compteur (facultatif)</label><input id="s_ptxt" value="${e(o.promo_text||"")}" placeholder="La promo se termine dans">
   <h2>Alerte de stock</h2>
   <label for="s_low">Prévenir quand il reste ce nombre d’articles ou moins</label><input id="s_low" inputmode="numeric" value="${e(o.low_stock||LOW)}">
   <h2>Livraison</h2>
@@ -711,8 +715,10 @@ async function paneSettings(){
     const ig=$("s_ig").value.trim(),tk=$("s_tk").value.trim(),tm=$("s_tm").value.trim();
     if((ig&&!/^https?:\/\//i.test(ig))||(tk&&!/^https?:\/\//i.test(tk)))return say("Les liens Instagram et TikTok doivent commencer par https://",true);
     const low=parseInt($("s_low").value,10);if(isNaN(low)||low<1)return say("L’alerte de stock doit être un nombre entier (par exemple 3).",true);
+    const pend=$("s_pend").value;
+    if(pend&&Date.parse(pend+"+01:00")<=Date.now())return say("La fin de la promo est déjà passée. Choisis une date future ou vide le champ.",true);
     const b=$("s_sv");b.disabled=true;b.textContent="Enregistrement…";
-    const rows=[{key:"low_stock",value:String(low)},{key:"instagram",value:ig},{key:"tiktok",value:tk},{key:"terms",value:tm===DEF_TERMS.trim()?"":tm},{key:"wa",value:wa},{key:"fee",value:String(fee)},{key:"delay",value:$("s_delay").value.trim()},{key:"fl",value:String(fl)},{key:"fl2",value:String(fl2)},{key:"pay_airtel",value:$("s_pa").value.trim()},{key:"pay_mpesa",value:$("s_pm").value.trim()},{key:"banner",value:$("s_bn").value.trim()}];
+    const rows=[{key:"low_stock",value:String(low)},{key:"instagram",value:ig},{key:"tiktok",value:tk},{key:"terms",value:tm===DEF_TERMS.trim()?"":tm},{key:"wa",value:wa},{key:"fee",value:String(fee)},{key:"delay",value:$("s_delay").value.trim()},{key:"fl",value:String(fl)},{key:"fl2",value:String(fl2)},{key:"pay_airtel",value:$("s_pa").value.trim()},{key:"pay_mpesa",value:$("s_pm").value.trim()},{key:"banner",value:$("s_bn").value.trim()},{key:"promo_end",value:pend},{key:"promo_text",value:$("s_ptxt").value.trim()}];
     try{const r=await api("/rest/v1/settings?on_conflict=key",{method:"POST",headers:{...JH,Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(rows)});
       if(!r.ok)throw new Error(await errText(r));LOW=low;say("Réglages enregistrés. Le site est à jour.");refreshBadge()}
     catch(err){say(err.message,true)}
