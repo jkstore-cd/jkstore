@@ -27,6 +27,7 @@ h1{font-size:clamp(30px,8vw,52px);line-height:1.08;margin:0 0 12px;font-weight:7
 .ph{aspect-ratio:4/5;background:#fff;border-radius:14px;display:grid;place-items:center;color:var(--mut);font-size:13px;margin-bottom:8px}
 .card h3{font-size:15px;font-weight:500;margin:0}
 .price{color:var(--red);font-weight:700}
+.cd{margin:0 0 14px;padding:14px;border-radius:16px;background:var(--soft);text-align:center}.cd b{display:block;font-size:24px;color:var(--red);font-variant-numeric:tabular-nums}
 .trust{display:grid;gap:10px;margin:34px 0;padding:18px;background:var(--soft);border-radius:16px}
 .trust div{font-size:15px}.trust b{display:block}
 footer{padding:20px 0 40px;color:var(--mut);font-size:14px;text-align:center}
@@ -78,6 +79,7 @@ footer .lnk{background:none;border:0;color:var(--mut);text-decoration:underline;
 <a class="btn" href="#catalogue">Voir le catalogue</a><div class="rs"><span id="s_delay">Livraison 24 à 48 h</span><span>Paiement à la livraison</span><span>Commande sur WhatsApp</span></div>
 </section>
 <section id="catalogue">
+<div class="cd" id="cd" hidden><span id="cdt"></span><b id="cdv"></b></div>
 <div class="chips" id="chips"></div><div class="tb"><select id="so" aria-label="Trier"><option value="">Trier</option><option value="a">Prix croissant</option><option value="d">Prix décroissant</option></select><select id="fc" aria-label="Couleur"></select><select id="fs" aria-label="Taille"></select></div>
 <p class="offn" id="offn" hidden>Catalogue enregistré sur ton téléphone (connexion lente). Les prix et les stocks peuvent avoir changé.</p>
 <div class="grid" id="grid"></div>
@@ -264,23 +266,33 @@ function termsHtml(){const t=(SET.terms||DEF_TERMS).replace(/\{fee\}/g,fc(FEE)).
 t.split("\n").forEach(l=>{if(/^##\s/.test(l)){fl();h+="<h3>"+e(l.replace(/^##\s*/,""))+"</h3>"}else if(!l.trim())fl();else buf.push(l)});fl();return h}
 function sugHtml(){const o=P.filter(x=>x.id!=cur.id&&!out(x)),a=[...o.filter(x=>x.c==cur.c),...o.filter(x=>x.c!=cur.c)].slice(0,6);if(!a.length)return"";
 return `<h2 style="margin-top:22px;font-size:19px">Tu aimeras aussi</h2><div class="sug">${a.map(x=>`<button data-act="sug" data-id="${x.id}"><div class="ph">${ph(x)}</div><h4>${e(x.n)}</h4><span class="price" style="font-size:14px">${f(x.p)}</span></button>`).join("")}</div>`}
-function applyS(o){const n=(v,d)=>{const z=parseFloat(String(v).replace(",","."));return isNaN(z)?d:z};
+let PEND=0,PTXT="",ROWS=null,pdone=false;
+const ended=()=>PEND>0&&Date.now()>=PEND;
+function promoDate(v){v=String(v||"").trim().replace(" ","T");if(!v)return 0;if(v.includes("T")&&!/(Z|[+-]\d\d:?\d\d)$/.test(v))v+="+01:00";return Date.parse(v)||0}
+function promoTick(){const box=$("cd"),over=ended();
+if(ROWS&&over!==pdone){pdone=over;P=buildProducts(ROWS);if(shown){fill();chips();grid();if(sheetOpen()){if($("ok1"))checkout();else if($("sl")&&cur)product(cur.id)}}}
+const left=PEND-Date.now();box.hidden=!PEND||(over?-left>1728e5:!P.some(x=>x.op>x.p));if(box.hidden)return;
+if(over){$("cdt").textContent="Promo terminée : les prix sont revenus à la normale.";$("cdv").textContent="00 h 00 min 00 s";return}
+const t=Math.ceil(left/1e3),d=Math.floor(t/86400),z=n=>String(n).padStart(2,"0");
+$("cdt").textContent=PTXT||"La promo se termine dans";$("cdv").textContent=(d?d+" j ":"")+z(Math.floor(t/3600)%24)+" h "+z(Math.floor(t/60)%60)+" min "+z(t%60)+" s"}
+setInterval(promoTick,1000);document.addEventListener("visibilitychange",promoTick);
+function applyS(o){PEND=promoDate(o.promo_end);PTXT=o.promo_text||"";const n=(v,d)=>{const z=parseFloat(String(v).replace(",","."));return isNaN(z)?d:z};
 if(o.wa)CFG.wa=String(o.wa).replace(/\D/g,"")||CFG.wa;FEE=n(o.fee,FEE);if(o.delay)DELAY=o.delay;FL=n(o.fl,FL);FL2=n(o.fl2,FL2);
 if(o.pay_airtel)PAY[0].num=o.pay_airtel;if(o.pay_mpesa)PAY[1].num=o.pay_mpesa;
 $("bn").textContent=o.banner||"";$("bn").hidden=!o.banner;
 if(o.instagram!=null)SET.ig=o.instagram;if(o.tiktok!=null)SET.tt=o.tiktok;if(o.terms)SET.terms=o.terms;
 $("ig").href=SET.ig||"#";$("ig").hidden=!SET.ig;$("tt").href=SET.tt||"#";$("tt").hidden=!SET.tt;
 $("s_delay").textContent="Livraison "+DELAY;$("ann").textContent="Livraison "+fc(FEE)+" à Kinshasa · Paiement à la livraison possible";$("s_liv").textContent=fc(FEE)+" dans les communes de Kinshasa, en "+DELAY+".";
-$("wa").href=`https://wa.me/${CFG.wa}?text=`+encodeURIComponent("Bonjour JKSTORE, j’ai une question.");$("wa2").href=$("wa").href}
+$("wa").href=`https://wa.me/${CFG.wa}?text=`+encodeURIComponent("Bonjour JKSTORE, j’ai une question.");$("wa2").href=$("wa").href;promoTick()}
 async function loadSettings(){let c=null;try{c=JSON.parse(localStorage.getItem("jk_cache_s")||"null")}catch(e){}applyS(c||{});
 try{const r=await jfetch(SB.u+"/rest/v1/settings?select=key,value");if(r.ok){const o={};(await r.json()).forEach(x=>o[x.key]=x.value);applyS(o);try{localStorage.setItem("jk_cache_s",JSON.stringify(o))}catch(e){}}}catch(e){}}
 async function fetchRows(){let r=await jfetch(SB.u+"/rest/v1/products?select=*&is_active=eq.true&order=sort_order.asc,id.desc");if(!r.ok)r=await jfetch(SB.u+"/rest/v1/products?select=*&is_active=eq.true&order=id.desc");if(!r.ok)throw new Error("http "+r.status);return await r.json()}
-function buildProducts(a){const csz=v=>String(v||"").split(/[,;\/]/).map(w=>w.trim()).filter(Boolean);
+function buildProducts(a){ROWS=a;pdone=ended();const csz=v=>String(v||"").split(/[,;\/]/).map(w=>w.trim()).filter(Boolean);
 return a.filter(x=>x.Name).map(x=>{const sh=/chauss|basket|crocs|sneaker|air force|puma|asics/i.test(x.Category||"");let s=csz(x.sizes);if(!s.length)s=sh?["38","39","40","41","42","43","44","45"]:["S","M","L","XL","XXL"];
 const st=x.Stock==null?1:+x.Stock,cols=Array.isArray(x.colors)?x.colors.filter(c=>c&&c.name):[],gal=Array.isArray(x.images)?x.images.filter(Boolean):[];
 if(gal.length>1)IMGS[x.Name]=gal;
 cols.forEach(c=>{if(Array.isArray(c.images)&&c.images.length)(IMGC[x.Name]=IMGC[x.Name]||{})[c.name]=c.images});
-const pv=parseFloat(x.Price)||0,op=parseFloat(x.old_price)||0,bd=(x.badge||"").trim()||(op>pv&&pv>0?"-"+Math.round((1-pv/op)*100)+"%":"");
+let pv=parseFloat(x.Price)||0,op=parseFloat(x.old_price)||0,raw=(x.badge||"").trim();if(ended()&&op>pv){pv=op;op=0;if(/%|promo|solde/i.test(raw))raw=""}const bd=raw||(op>pv&&pv>0?"-"+Math.round((1-pv/op)*100)+"%":"");
 return{id:1e5+x.id,pid:x.id,n:x.Name,c:x.Category||"Autres",p:pv,op,d:x.Description||"",img:x.image_url||gal[0]||"",s,col:cols.map(c=>c.name),bd,ind:st<=0?s.slice():csz(x.sizes_out),ok:true}})}
 const sheetOpen=()=>$("sheet").classList.contains("on");
 let shown=false;
