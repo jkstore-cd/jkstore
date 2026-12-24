@@ -1,0 +1,17 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Suivre ma commande · JKSTORE</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{font:16px Outfit,sans-serif;max-width:520px;margin:0 auto;padding:18px;background:#fff;color:#1d1d1f}a{color:#fc1d24}input,button{box-sizing:border-box;width:100%;font:inherit;padding:13px;border-radius:10px;border:1.5px solid #e8e8ea;margin:6px 0}button{background:#fc1d24;border:0;color:#fff;font-weight:700}.c{background:#f5f5f7;border-radius:16px;padding:16px;margin-top:14px}ol{list-style:none;padding:0}li{color:#999;padding:4px 0}li.on{color:#fc1d24;font-weight:700}</style></head><body>
+<a href="./">‹ Retour à la boutique</a><h1>Suivre ma commande</h1>
+<input id="r" placeholder="Numéro de commande (JK-…)" autocapitalize="characters"><input id="t" type="tel" placeholder="Ton téléphone"><button id="go">Voir ma commande</button><div id="out" role="status"></div>
+<script>
+const SB={u:"https://nunhbbvfqfmwvfsauiwy.supabase.co",k:"sb_publishable_38SZCvwKGi1I4DUYXjHqIg_7muHScfZ"},$=i=>document.getElementById(i),e=v=>String(v??"").replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+const card=o=>{const S=["Reçue","Payée","En préparation","En livraison","Livrée"],n=o.status=="livree"?4:o.etape=="livraison"?3:o.etape=="preparation"?2:o.status=="payee"?1:0;
+return `<div class="c"><b>${e(o.ref)}</b> · ${new Date(o.created_at).toLocaleDateString("fr-FR")}${o.status=="annulee"?"<p><b>Commande annulée</b></p>":`<ol>${S.map((l,i)=>`<li class="${i<=n?"on":""}">${i<=n?"●":"○"} ${l}</li>`).join("")}</ol>`}
+<div>${(o.items||[]).map(i=>e(`${i.qty}x ${i.name} · ${i.size||""} ${i.color||""}${i.fx?" · flocage "+[i.fx.nm,i.fx.nu,i.fx.z].filter(Boolean).join("/"):""}`)).join("<br>")}</div>
+<p>Articles : ${e(o.subtotal)} $<br>Livraison : ${e(o.delivery_fee)} FC<br>Moyen choisi : ${e(o.pay_method)}</p>
+<b>Paiements reçus</b><div>${(o.paiements||[]).map(p=>e(p.d+" : "+p.t)).join("<br>")||"Aucun paiement enregistré."}</div></div>`};
+$("go").onclick=async()=>{const out=$("out");out.textContent="Recherche…";
+try{const r=await fetch(SB.u+"/rest/v1/rpc/suivi",{method:"POST",headers:{apikey:SB.k,"Content-Type":"application/json"},body:JSON.stringify({p_ref:$("r").value,p_phone:$("t").value})});if(!r.ok)throw 0;const a=await r.json();
+out.innerHTML=a.length?a.map(card).join(""):"<p>Aucune commande trouvée. Vérifie le numéro de commande et le téléphone.</p>"}catch(_){out.textContent="Le suivi ne répond pas. Réessaie ou écris-nous sur WhatsApp."}};
+try{const l=JSON.parse(localStorage.getItem("jk_last"));$("r").value=l.r;$("t").value=l.t}catch(_){}
+</script></body></html>

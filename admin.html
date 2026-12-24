@@ -478,6 +478,8 @@ function orderHtml(o){
   <div class="mut">${e([o.commune,o.quartier,o.address].filter(Boolean).join(", "))}${o.landmark?" ("+e(o.landmark)+")":""}</div>
   <div class="its">${its||"—"}</div>
   <div class="mut">Articles ${money(o.subtotal)} · Livraison ${fcf(o.delivery_fee)} · Paiement : ${e(o.pay_method||"—")}${o.promo_code?" · Code "+e(o.promo_code):""}</div>
+  <div class="mut">${(o.paiements||[]).map(p=>e(p.d+" : "+p.t)).join("<br>")}</div>
+  <div class="ob"><button class="ghost" data-et="preparation">${o.etape=="preparation"?"✓ ":""}En préparation</button><button class="ghost" data-et="livraison">${o.etape=="livraison"?"✓ ":""}En livraison</button><button class="ghost" data-pm="1">+ Paiement reçu</button></div>
   <div class="ob">${others.map(k=>`<button class="ghost${k=="annulee"?" red":""}" data-s="${k}">${k=="nouvelle"?"Remettre à traiter":k=="payee"?"Marquer payée":k=="livree"?"Marquer livrée":"Annuler"}</button>`).join("")}${rl}<a class="ghost" href="${e(wa)}" target="_blank" rel="noopener" style="text-decoration:none">WhatsApp client</a>${o.status=="annulee"?'<button class="ghost red" data-del="1">Supprimer</button>':""}</div></div>`;
 }
 let orders=[];
@@ -497,7 +499,15 @@ async function paneOrders(){
   $("of").onclick=ev=>{const f=ev.target.dataset.f;if(f){ofilter=f;draw()}};
   $("ol").onclick=async ev=>{
     const btn=ev.target.closest("button");if(!btn)return;const oc=btn.closest(".oc");if(!oc)return;const id=+oc.dataset.id;
-    if(btn.dataset.s){
+    if(btn.dataset.et||btn.dataset.pm){
+      const o=orders.find(x=>x.id==id);let body;
+      if(btn.dataset.pm){const t=(prompt("Montant reçu et moyen (ex : 15 $ Airtel Money)")||"").trim();if(!t)return;body={paiements:[...(o.paiements||[]),{d:new Date().toLocaleDateString("fr-FR"),t}]}}
+      else body={etape:o.etape==btn.dataset.et?null:btn.dataset.et};
+      const r=await api("/rest/v1/orders?id=eq."+id,{method:"PATCH",headers:{...JH,Prefer:"return=representation"},body:JSON.stringify(body)});
+      if(!r.ok){alert(await errText(r));return}
+      if(!(await r.json()).length){alert("Modification refusée par Supabase. Lance suivi.sql.");return}
+      Object.assign(o,body);draw();
+    }else if(btn.dataset.s){
       if(btn.dataset.s=="annulee"&&!confirm("Annuler cette commande ? Le stock sera remis."))return;
       btn.disabled=true;
       const r=await api("/rest/v1/rpc/admin_set_order_status",{method:"POST",headers:JH,body:JSON.stringify({p_id:id,p_status:btn.dataset.s})});
