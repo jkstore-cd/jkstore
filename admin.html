@@ -149,14 +149,14 @@ function renderLogin(){
 }
 
 /* ---------- coque avec onglets ---------- */
-const TITLES={products:"Mes produits",orders:"Commandes",stocks:"Stocks",stats:"Statistiques",settings:"Réglages"};
+const TITLES={products:"Mes produits",orders:"Commandes",stocks:"Stocks",stats:"Statistiques",posts:"Créer un post",settings:"Réglages"};
 function renderShell(){
-  const tabs=[["products","Produits"],["orders","Commandes"+badge(newCount)],["stocks","Stocks"+badge(stockCount)],["stats","Stats"],["settings","Réglages"]];
+  const tabs=[["products","Produits"],["orders","Commandes"+badge(newCount)],["stocks","Stocks"+badge(stockCount)],["stats","Stats"],["posts","Posts"],["settings","Réglages"]];
   app.innerHTML=`<div class="top"><h1>${TITLES[tab]}</h1><button class="ghost" id="lo">Déconnexion</button></div>
   <div class="tabs">${tabs.map(([k,l])=>`<button class="tab${tab==k?" on":""}" data-t="${k}">${l}</button>`).join("")}</div>${msg()}<div id="recap"></div><div id="pane"></div>`;
   $("lo").onclick=logout;
   app.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{tab=b.dataset.t;go("main")});
-  ({products:paneProducts,orders:paneOrders,stocks:paneStocks,stats:paneStats,settings:paneSettings})[tab]();
+  ({products:paneProducts,orders:paneOrders,stocks:paneStocks,stats:paneStats,posts:panePosts,settings:paneSettings})[tab]();
   if(tab=="products"||tab=="orders")loadRecap();
   refreshBadge();
 }
@@ -672,6 +672,35 @@ async function paneStats(){
   }catch(err){$("sb").innerHTML=`<div class="msg err">${e(err.message)}</div>`}
 }
 
+/* ---------- onglet Posts ---------- */
+async function panePosts(){
+  $("pane").innerHTML=`<label for="pp">Article</label><select id="pp"></select><label for="pf">Format</label><select id="pf"><option value="1920">Story / statut (vertical)</option><option value="1080">Carré (Instagram, Facebook)</option></select><label for="pm">Ton message</label><input id="pm" value="Disponible maintenant"><canvas id="pc" style="width:100%;border-radius:14px;margin-top:12px"></canvas><button class="btn" id="pd">Partager / enregistrer l’image</button><label for="pt">Texte à publier</label><textarea id="pt" rows="7"></textarea><button class="ghost w" id="pk">Copier le texte</button>`;
+  let list=[],run=0;
+  try{const r=await api("/rest/v1/products?select=*&order=id.desc");if(!r.ok)throw new Error(await errText(r));list=await r.json()}catch(err){$("pane").innerHTML=`<div class="msg err">${e(err.message)}</div>`;return}
+  if(!list.length){$("pane").innerHTML='<p class="mut">Ajoute d’abord un article.</p>';return}
+  $("pp").innerHTML=list.map((p,i)=>`<option value="${i}">${e(p.Name)}</option>`).join("");
+  const photo=u=>new Promise(ok=>{if(!u)return ok(null);const i=new Image();i.crossOrigin="anonymous";i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=u});
+  const draw=async()=>{
+    const id=++run,p=list[+$("pp").value],H=+$("pf").value,msg=$("pm").value.trim(),old=+p.old_price>+p.Price;
+    const img=await photo((Array.isArray(p.images)&&p.images[0])||p.image||p.Image);if(id!=run)return;
+    const c=$("pc"),x=c.getContext("2d");c.width=1080;c.height=H;
+    x.fillStyle="#fff";x.fillRect(0,0,1080,H);x.textAlign="center";
+    const box=(y,h,col)=>{x.fillStyle=col;x.fillRect(0,y,1080,h)},txt=(t,y,size,col)=>{x.fillStyle=col;x.font=`700 ${size}px Outfit,sans-serif`;x.fillText(t,540,y,1000)};
+    box(0,150,"#fc1d24");txt("JKSTORE",100,70,"#fff");
+    const top=170,h=H-top-370;
+    if(img){const k=Math.min(1000/img.width,h/img.height);x.drawImage(img,540-img.width*k/2,top+(h-img.height*k)/2,img.width*k,img.height*k)}else txt("Photo indisponible",top+h/2,40,"#999");
+    txt(msg,H-295,48,"#1d1d1f");txt(p.Name,H-220,60,"#1d1d1f");
+    txt((old?`-${Math.round((1-p.Price/p.old_price)*100)}%  `:"")+money(p.Price),H-130,84,"#fc1d24");
+    if(old)txt("au lieu de "+money(p.old_price),H-85,34,"#777");
+    box(H-60,60,"#1d1d1f");txt("Commande sur WhatsApp · Livraison à Kinshasa",H-18,34,"#fff");
+    $("pt").value=`🔥 ${msg}\n\n${p.Name} à ${money(p.Price)}${old?` au lieu de ${money(p.old_price)}`:""}\n\n🛒 Commande ici : ${new URL("./",location.href).href}\n\n#JKSTORE #Kinshasa`;
+  };
+  $("pp").onchange=$("pf").onchange=$("pm").oninput=draw;draw();
+  $("pk").onclick=async()=>{try{await navigator.clipboard.writeText($("pt").value);$("pk").textContent="Texte copié ✓"}catch(_){$("pt").select()}};
+  $("pd").onclick=()=>$("pc").toBlob(async b=>{const f=new File([b],"jkstore-post.png",{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(_){}return}
+    const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=f.name;a.click()});
+}
 /* ---------- onglet Réglages ---------- */
 const SET_KEYS=["wa","fee","delay","fl","fl2","pay_airtel","pay_mpesa","banner"];
 async function paneSettings(){
