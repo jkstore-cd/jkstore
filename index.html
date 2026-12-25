@@ -318,4 +318,40 @@ await sp;try{if(!sessionStorage.getItem("jk_s")){sessionStorage.setItem("jk_s","
 document.addEventListener("click",ev=>{if(ev.target.closest("#terms"))show(X+'<h2>Conditions et confidentialité</h2><div class="tm">'+termsHtml()+'</div><p class="note">Une question ? <a href="'+$("wa").href+'" target="_blank" rel="noopener" style="color:var(--red)">Écris-nous sur WhatsApp</a></p>')});
 load();
 </script>
+<style>
+.xmas{margin:0;padding:8px 12px;text-align:center;font-weight:700;background:#0f5132;color:#fff}
+.flake{position:fixed;top:-20px;z-index:50;pointer-events:none;color:#9ec9ff;animation:fall linear infinite}
+.garland{display:flex;justify-content:space-between;height:22px;padding:0 6px;border-top:2px solid #0f5132}
+.garland i{width:9px;height:13px;margin-top:2px;border-radius:50%;background:var(--c);box-shadow:0 0 9px var(--c);animation:blink 1.4s ease-in-out infinite alternate}
+.garland i:nth-child(even){margin-top:7px;animation-delay:-.7s}
+@keyframes blink{to{opacity:.35}}
+.hat{position:relative;display:inline-block}.hat svg{position:absolute;top:-14px;left:-10px;width:44px;transform:rotate(-18deg);pointer-events:none}
+@media (prefers-reduced-motion:reduce){.garland i{animation:none}}
+.fetes #ann{display:none}
+.tree{width:96px;height:112px;flex:none;filter:drop-shadow(0 6px 6px #0004);transform-origin:50% 100%;animation:sway 4s ease-in-out infinite alternate}
+.tree .star{animation:blink 1s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){.tree,.tree .star{animation:none}}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.flake{display:none}}
+</style>
+<script>
+(()=>{const d=new Date(),m=d.getMonth(),j=d.getDate();
+if(!(m==11||(m==0&&j<=6)))return;
+const b=document.createElement("p");b.className="xmas";
+b.textContent=m==11&&j<=26?"🎄 Joyeux Noël de la part de JKSTORE 🎁":"✨ JKSTORE vous souhaite de joyeuses fêtes ✨";
+const g=document.createElement("div");g.className="garland";g.setAttribute("aria-hidden","true");
+g.innerHTML=Array.from({length:14},(_,i)=>`<i style="--c:${["#fc1d24","#f5b301","#1fa35b","#2f80ed"][i%4]}"></i>`).join("");
+if(m==11&&j>26){const n=32-j;b.textContent+=` · 🎆 Nouvel An dans ${n} jour${n>1?"s":""}`}
+if(m==0)b.textContent="🎆 Bonne année de la part de JKSTORE ✨";
+document.body.prepend(b,g);document.body.classList.add("fetes");
+const h=document.querySelector("header");
+if(h)h.insertAdjacentHTML("beforeend",'<svg class="tree" viewBox="0 0 120 140" aria-hidden="true"><defs><linearGradient id="tg" x1="0" x2="1"><stop stop-color="#2fae63"/><stop offset=".55" stop-color="#14713f"/><stop offset="1" stop-color="#073d22"/></linearGradient><radialGradient id="rb" cx=".35" cy=".3"><stop stop-color="#ff8a8a"/><stop offset="1" stop-color="#a30008"/></radialGradient><radialGradient id="gb" cx=".35" cy=".3"><stop stop-color="#ffe89a"/><stop offset="1" stop-color="#b87900"/></radialGradient></defs><ellipse cx="60" cy="134" rx="38" ry="5" fill="#000" opacity=".15"/><path d="M53 108h14v24H53z" fill="#6b3f1d"/><path d="M60 66Q78 94 106 112Q84 108 74 118Q60 108 46 118Q36 108 14 112Q42 94 60 66Z" fill="url(#tg)"/><path d="M60 42Q76 68 98 84Q80 82 72 92Q60 82 48 92Q40 82 22 84Q44 68 60 42Z" fill="url(#tg)"/><path d="M60 18Q72 42 90 56Q76 55 69 64Q60 55 51 64Q44 55 30 56Q48 42 60 18Z" fill="url(#tg)"/><circle cx="52" cy="52" r="4.5" fill="url(#rb)"/><circle cx="50.6" cy="50.5" r="1.1" fill="#fff"/><circle cx="72" cy="75" r="4.5" fill="url(#gb)"/><circle cx="70.6" cy="73.5" r="1.1" fill="#fff"/><circle cx="46" cy="80" r="4.5" fill="url(#gb)"/><circle cx="44.6" cy="78.5" r="1.1" fill="#fff"/><circle cx="34" cy="104" r="4.5" fill="url(#rb)"/><circle cx="32.6" cy="102.5" r="1.1" fill="#fff"/><circle cx="63" cy="101" r="4.5" fill="url(#rb)"/><circle cx="61.6" cy="99.5" r="1.1" fill="#fff"/><circle cx="88" cy="103" r="4.5" fill="url(#gb)"/><circle cx="86.6" cy="101.5" r="1.1" fill="#fff"/><path class="star" d="m60 2 4.4 9.4 10.2 1.2-7.6 7 2.1 10.1-9.1-5.1-9.1 5.1 2.1-10.1-7.6-7 10.2-1.2z" fill="url(#gb)"/></svg>');
+const l=document.querySelector("header .logo");
+if(l){const w=document.createElement("span");w.className="hat";l.replaceWith(w);w.appendChild(l);
+w.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 60 48" aria-hidden="true"><path d="M8 36C10 14 28 2 42 10c8 5 11 14 11 22l-8-8c-1 4 0 9 0 12z" fill="#d71920"/><rect x="3" y="33" width="46" height="11" rx="5.5" fill="#fff" stroke="#ddd"/><circle cx="52" cy="33" r="7" fill="#fff" stroke="#ddd"/></svg>')}
+for(let i=0;i<18;i++){const f=document.createElement("span");f.className="flake";f.textContent="❄";f.setAttribute("aria-hidden","true");
+f.style.cssText=`left:${Math.random()*96}%;font-size:${10+Math.random()*10}px;animation-duration:${7+Math.random()*8}s;animation-delay:-${Math.random()*15}s`;
+document.body.appendChild(f)}})();
+</script>
 </body></html>
