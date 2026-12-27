@@ -123,7 +123,7 @@ col:(o.couleurs||"").split(/[,;]/).map(v=>v.trim()).filter(Boolean),bd:(o.badge|
 const ph=(x,s="")=>x.img?`<img src="${e(x.img)}" alt="${e(x.n)}" loading="lazy" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;border-radius:14px;${s}">`:"Photo à venir";
 let sb="",want=location.hash.slice(1).toLowerCase();
 const SUBS=["Baskets","Crocs","Claquettes"],kind=x=>/croc/i.test(x.n)?"Crocs":/claquette|sandale|slide|mule|tong/i.test(x.n)?"Claquettes":"Baskets";
-function subs(){const b=$("subs"),a=SUBS.filter(k=>P.some(x=>x.c=="Chaussures"&&kind(x)==k));b.hidden=cat!="Chaussures"||!a.length;
+function subs(){const b=$("subs"),a=SUBS;b.hidden=cat!="Chaussures"||!a.length;
 b.innerHTML=["",...a].map(k=>`<button class="chip" aria-pressed="${k==sb}" data-u="${k}">${k||"Toutes"}</button>`).join("")}
 function chips(){const ORD=["Maillots","Chaussures","Vêtements","Accessoires"],cs=["Tous",...[...new Set(P.map(x=>x.c))].sort((a,b)=>{const i=ORD.indexOf(a),j=ORD.indexOf(b);return(i<0?99:i)-(j<0?99:j)})];const hasB=P.some(x=>/best/i.test(x.bd)),hasN=P.some(x=>/nouveau/i.test(x.bd));
 cs.splice(1,0,...(hasB?["Best-sellers"]:[]),...(hasN?["Nouveautés"]:[]));
