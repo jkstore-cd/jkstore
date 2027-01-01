@@ -643,9 +643,31 @@ async function makePoster(kind){
   }catch(err){box.innerHTML="";toast(err.message,true)}
 }
 const SRCN={direct:"Direct ou inconnu",tiktok:"TikTok",instagram:"Instagram",whatsapp:"WhatsApp",partage:"Lien partagé par un client",facebook:"Facebook",google:"Google"};
+async function yearStats(y){
+  const box=$("sb");box.innerHTML='<p class="mut">Chargement…</p>';
+  const get=async u=>{const r=await api(u);if(!r.ok)throw new Error(await errText(r));return r.json()};
+  try{
+    let all=[],part;
+    do{part=await get(`/rest/v1/orders?select=*&status=in.(payee,livree)&created_at=gte.${y}-01-01T00:00:00%2B01:00&created_at=lt.${y+1}-01-01T00:00:00%2B01:00&order=id&limit=500&offset=${all.length}`);all=all.concat(part)}while(part.length==500);
+    let costs=null;try{costs=Object.fromEntries((await get("/rest/v1/couts?select=*")).map(c=>[c.nom,+c.cout]))}catch(_){}
+    const prods=await get("/rest/v1/products?select=Name&order=Name");
+    let rev=0,cost=0,miss=0,sold=0;
+    all.forEach(o=>{rev+=+o.subtotal||0;(o.items||[]).forEach(i=>{const q=+i.qty||0;sold+=q;if(costs&&i.name in costs)cost+=q*costs[i.name];else miss+=q})});
+    const names=[...new Set([...prods.map(p=>p.Name),...all.flatMap(o=>(o.items||[]).map(i=>i.name))])];
+    box.innerHTML=`<div class="cards"><div class="card"><b>${money(rev)}</b><span class="mut">Recette ${y} (articles)</span></div><div class="card"><b>${costs&&!miss?money(rev-cost):"—"}</b><span class="mut">Marge ${y}</span></div><div class="card"><b>${all.length}</b><span class="mut">Commandes payées ou livrées</span></div><div class="card"><b>${sold}</b><span class="mut">Articles vendus</span></div></div>
+    ${!costs?'<div class="msg err">Pour la marge, lance marges.sql dans Supabase.</div>':miss?`<p class="mut">Il manque le prix d’achat de ${miss} article(s) vendu(s) : remplis-le ci-dessous pour voir la marge.</p>`:'<p class="mut">Marge = recette moins prix d’achat. Le coût du flocage n’est pas déduit.</p>'}
+    ${costs?`<details><summary style="cursor:pointer;padding:10px 0">Prix d’achat des articles ($)</summary>${names.map(n=>`<label>${e(n)}</label><input type="number" step="0.01" min="0" inputmode="decimal" data-n="${e(n)}" value="${n in costs?costs[n]:""}">`).join("")}<button class="btn" id="csv">Enregistrer les prix d’achat</button></details>`:""}`;
+    if(costs)$("csv").onclick=async()=>{
+      const rows=[...box.querySelectorAll("input[data-n]")].filter(i=>i.value!=="").map(i=>({nom:i.dataset.n,cout:+i.value}));
+      if(!rows.length)return;
+      const r=await api("/rest/v1/couts?on_conflict=nom",{method:"POST",headers:{...JH,Prefer:"resolution=merge-duplicates"},body:JSON.stringify(rows)});
+      if(r.ok)yearStats(y);else alert(await errText(r));
+    };
+  }catch(err){box.innerHTML=`<div class="msg err">${e(err.message)}</div>`}
+}
 async function paneStats(){
-  $("pane").innerHTML=`<div class="chips">${[7,30,90].map(d=>`<button class="chip${sdays==d?" on":""}" data-d="${d}">${d} jours</button>`).join("")}</div><div id="sb"><p class="mut">Chargement…</p></div>`;
-  $("pane").querySelector(".chips").onclick=ev=>{const d=+ev.target.dataset.d;if(d){sdays=d;paneStats()}};
+  $("pane").innerHTML=`<div class="chips">${[7,30,90].map(d=>`<button class="chip${sdays==d?" on":""}" data-d="${d}">${d} jours</button>`).join("")}${Array.from({length:new Date().getFullYear()-2025},(_,i)=>2026+i).map(y=>`<button class="chip" data-y="${y}">Année ${y}</button>`).join("")}</div><div id="sb"><p class="mut">Chargement…</p></div>`;
+  $("pane").querySelector(".chips").onclick=ev=>{const y=+ev.target.dataset.y,d=+ev.target.dataset.d;if(y){[...ev.currentTarget.children].forEach(c=>c.classList.toggle("on",c==ev.target));yearStats(y);return}if(d){sdays=d;paneStats()}};
   try{
     const r=await api("/rest/v1/rpc/admin_stats",{method:"POST",headers:JH,body:JSON.stringify({p_days:sdays})});
     if(!r.ok)throw new Error(await errText(r));
