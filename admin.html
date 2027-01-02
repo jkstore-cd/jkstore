@@ -703,7 +703,7 @@ async function paneStats(){
 
 /* ---------- onglet Posts ---------- */
 async function panePosts(){
-  $("pane").innerHTML=`<label for="pp">Article</label><select id="pp"></select><label for="pf">Format</label><select id="pf"><option value="1920">Story / statut (vertical)</option><option value="1080">Carré (Instagram, Facebook)</option></select><label for="pm">Ton message</label><input id="pm" value="Disponible maintenant"><canvas id="pc" style="width:100%;border-radius:14px;margin-top:12px"></canvas><button class="btn" id="pd">Partager / enregistrer l’image</button><label for="pt">Texte à publier</label><textarea id="pt" rows="7"></textarea><button class="ghost w" id="pk">Copier le texte</button>`;
+  $("pane").innerHTML=`<label for="pp">Article</label><select id="pp"></select><label for="pf">Format</label><select id="pf"><option value="1920">Story / statut (vertical)</option><option value="1080">Carré (Instagram, Facebook)</option></select><label for="pm">Ton message</label><input id="pm" value="" placeholder="Facultatif, ex : Disponible maintenant"><canvas id="pc" style="width:100%;border-radius:14px;margin-top:12px"></canvas><button class="btn" id="pd">Partager / enregistrer l’image</button><label for="pt">Texte à publier</label><textarea id="pt" rows="7"></textarea><button class="ghost w" id="pk">Copier le texte</button>`;
   let list=[],run=0;
   try{const r=await api("/rest/v1/products?select=*&order=id.desc");if(!r.ok)throw new Error(await errText(r));list=await r.json()}catch(err){$("pane").innerHTML=`<div class="msg err">${e(err.message)}</div>`;return}
   if(!list.length){$("pane").innerHTML='<p class="mut">Ajoute d’abord un article.</p>';return}
@@ -718,11 +718,13 @@ async function panePosts(){
     box(0,150,"#fc1d24");txt("JKSTORE",100,70,"#fff");
     const top=170,h=H-top-370;
     if(img){const k=Math.min(1000/img.width,h/img.height);x.drawImage(img,540-img.width*k/2,top+(h-img.height*k)/2,img.width*k,img.height*k)}else txt("Photo indisponible",top+h/2,40,"#999");
-    txt(msg,H-295,48,"#1d1d1f");txt(p.Name,H-220,60,"#1d1d1f");
-    txt((old?`-${Math.round((1-p.Price/p.old_price)*100)}%  `:"")+money(p.Price),H-130,84,"#fc1d24");
-    if(old)txt("au lieu de "+money(p.old_price),H-85,34,"#777");
-    box(H-60,60,"#1d1d1f");txt("Commande sur WhatsApp · Livraison à Kinshasa",H-18,34,"#fff");
-    $("pt").value=`🔥 ${msg}\n\n${p.Name} à ${money(p.Price)}${old?` au lieu de ${money(p.old_price)}`:""}\n\n🛒 Commande ici : ${new URL("./",location.href).href}\n\n#JKSTORE #Kinshasa`;
+    if(msg)txt(msg,H-285,44,"#1d1d1f");txt(p.Name,H-210,60,"#1d1d1f");
+    if(old){const a=money(p.Price),b=money(p.old_price);x.font="700 96px Outfit,sans-serif";const wa=x.measureText(a).width;x.font="500 46px Outfit,sans-serif";const wb=x.measureText(b).width,l=540-(wa+30+wb)/2;
+      x.textAlign="left";x.fillStyle="#fc1d24";x.font="700 96px Outfit,sans-serif";x.fillText(a,l,H-105);x.fillStyle="#777";x.font="500 46px Outfit,sans-serif";x.fillText(b,l+wa+30,H-105);x.fillRect(l+wa+30,H-121,wb,4);x.textAlign="center";
+      x.fillStyle="#fc1d24";x.beginPath();x.arc(150,290,105,0,7);x.fill();x.fillStyle="#fff";x.font="700 66px Outfit,sans-serif";x.fillText(`-${Math.round((1-p.Price/p.old_price)*100)}%`,150,313)}
+    else txt(money(p.Price),H-105,96,"#fc1d24");
+    box(H-70,70,"#1d1d1f");txt("Commande sur WhatsApp",H-22,36,"#fff");
+    $("pt").value=`🔥 ${msg?msg+"\n\n":""}${p.Name} à ${money(p.Price)}${old?` au lieu de ${money(p.old_price)}`:""}\n\n🛒 Commande ici : ${new URL("./",location.href).href}\n\n#JKSTORE #Kinshasa`;
   };
   $("pp").onchange=$("pf").onchange=$("pm").oninput=draw;draw();
   $("pk").onclick=async()=>{try{await navigator.clipboard.writeText($("pt").value);$("pk").textContent="Texte copié ✓"}catch(_){$("pt").select()}};
